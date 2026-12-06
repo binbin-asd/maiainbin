@@ -324,7 +324,11 @@
     }
   }
   btn.addEventListener("click", submit);
+  btn.addEventListener("touchstart", function(e){ e.preventDefault(); submit(); }, {passive:false});
   input.addEventListener("keydown", function(e){ if (e.key === "Enter") submit(); });
+  input.addEventListener("focus", function(){
+    setTimeout(function(){ try { btn.scrollIntoView({block:"center"}); } catch(e){} }, 300);
+  });
   setTimeout(function(){ input.focus(); }, 150);
 })();
 </script>
