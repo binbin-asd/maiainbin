@@ -182,6 +182,8 @@
   .mode-btn b{font-weight:600;letter-spacing:.03em}
   .mode-btn svg{width:13px;height:13px;stroke:#9fb0cc;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .mdot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .mbwrap{position:relative}
+  .modebar{display:flex;gap:8px;align-items:flex-start}
   .mode-menu{position:absolute;left:0;top:calc(100% + 7px);min-width:215px;padding:6px;display:none;
     background:rgba(13,17,26,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
     border:1px solid rgba(150,180,255,.18);border-radius:14px;box-shadow:0 20px 46px rgba(0,0,0,.55)}
@@ -304,12 +306,21 @@
 <div class="veil"></div>
 
 <div class="modebar" id="modebar">
-  <button class="mode-btn" id="mode-btn" aria-haspopup="true">
-    <span class="mdot" id="mdot"></span>
-    <b id="mname">林创</b>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-  </button>
-  <div class="mode-menu" id="mode-menu"></div>
+  <div class="mbwrap">
+    <button class="mode-btn" id="mode-btn" aria-haspopup="true">
+      <span class="mdot" id="mdot"></span>
+      <b id="mname">林创</b>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="mode-menu" id="mode-menu"></div>
+  </div>
+  <div class="mbwrap">
+    <button class="mode-btn" id="scene-btn" aria-haspopup="true">
+      <b id="scname">场景</b>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="mode-menu" id="scene-menu"></div>
+  </div>
 </div>
 
 <main class="app" id="app">
@@ -684,6 +695,13 @@
 
   var NAME2CHAR = {"林创":"lin", "Load":"load", "左见":"zuo"};
   var moodByChar = {lin:"认真", load:"认真", zuo:"认真"};
+  (function(){
+    try {
+      if (cfg.moods){
+        Object.keys(cfg.moods).forEach(function(k){ if (moodByChar[k] !== undefined && cfg.moods[k]) moodByChar[k] = cfg.moods[k]; });
+      }
+    } catch(e){}
+  })();
   var blushNext = false;
 
   function outfitOf(ch){
@@ -710,6 +728,19 @@
     }
     return p;
   }
+
+
+(function(){
+  var EXTRA = {"lin":{"front":{"生气":"angry","冷漠":"black_normal","认真":"normal","无奈":"okfine","难过":"sad","害羞":"shy","担心":"shy_worry","笑":"smile","惊讶":"surprise","思考":"think"},"side":{"生气":"angry","撒娇":"cute","认真":"normal","害羞":"shy","笑":"smile"},"side2":{"认真":"normal","笑":"smile"}},"load":{"front1":{"生气":"angry","撒娇":"cute","开心":"happy","认真":"normal","无奈":"okfine","害羞":"shy","担心":"shy_worry","笑":"smile"},"front":{"生气":"angry","失控":"crazy","哭":"cry","难过":"cute_sad","认真":"normal","无奈":"okfine","害羞":"shy_happy","担心":"shy_worry","笑":"smile"},"front2":{"难过":"cute_sad","开心":"happy","认真":"normal","无奈":"okfine","笑":"smile"},"front_b":{"撒娇":"cute","开心":"happy","认真":"normal","无奈":"okfine","害羞":"shy","担心":"shy_worry","笑":"smile"}},"zuo":{"front":{"生气":"xf_angry","坏笑":"xf_fun_normal","开心":"xf_happy","认真":"xf_normal","害羞":"xf_shy","担心":"xf_shy_worry","笑":"xf_smile"},"side":{"生气":"angry","哭":"cry","坏笑":"fun","开心":"happy","认真":"normal","慌张":"ohno","难过":"sad","害怕":"scary","害羞":"shy","笑":"smile","担心":"worry"},"side_x":{"开心":"happy","笑":"smile","认真":"normal"},"front_sy":{"开心":"happy","害羞":"shy","担心":"shy_worry_smile","笑":"smile","认真":"normal"}}};
+  Object.keys(EXTRA).forEach(function(ch){
+    if (!CHARS[ch] || !CHARS[ch].expr) return;
+    Object.keys(EXTRA[ch]).forEach(function(o){
+      var m = CHARS[ch].expr[o] || {};
+      Object.keys(EXTRA[ch][o]).forEach(function(k){ m[k] = EXTRA[ch][o][k]; });
+      CHARS[ch].expr[o] = m;
+    });
+  });
+})();
 
   var el = {
     app: document.getElementById("app"),
@@ -742,6 +773,7 @@
   var lastSpeakerShown = null;
   var playTimer = null;
   var cfg = loadCfg();
+  cfg.moods = cfg.moods || {};
   var modeKey = (function(){
     try { return localStorage.getItem("lc_h5_mode_v1") || "lin"; } catch(e){ return "lin"; }
   })();
@@ -884,7 +916,7 @@
       addSpeakerRow(m.speaker, m.content);
       var sch = NAME2CHAR[m.speaker] || "";
       if (sch){
-        if (m.mood) moodByChar[sch] = m.mood;
+        if (m.mood){ moodByChar[sch] = m.mood; cfg.moods[sch] = m.mood; saveCfg(); }
         var cimg = el.cast.querySelector('.cast-img[data-who="' + m.speaker + '"]');
         if (cimg) setSprite(cimg, spriteFor(sch, moodByChar[sch] || "认真"));
       }
@@ -904,6 +936,8 @@
     addRow("assistant", m.content);
     if (m.mood && CHARS[modeKey]){
       moodByChar[modeKey] = m.mood;
+      cfg.moods[modeKey] = m.mood;
+      saveCfg();
       setSprite(el.portrait, spriteFor(modeKey, m.mood));
     }
   }
@@ -1234,6 +1268,7 @@
       "所以这一轮对话要带着“差一点就再也见不到”的珍惜和庆幸：会反复确认她还在、记得她说过的小事、舍不得她走；" +
       "热情是真的，但不要轻浮、不要每句都喊爱。左见是明着高兴、黏上来；林创是把想念放进细节里、安静地舍不得；" +
       "Load 是不加掩饰的占有欲和终于等到她的松一口气。";
+    sys += "\n\n【更多表情】如果更贴切，也可以用这些表情标签：开心、哭、害怕、无奈、撒娇、冷漠、失控、慌张。";
     sys += "\n\n【不要 OOC】只说她/他会说的话：不用网络流行语、翻译腔、霸总腔，不讲大道理，不突然聊现实科技或自己不懂的事。" +
       "这是重逢之后，三个人都很想她、很爱她。她表达喜欢或想念时，要热情、直接地回应：可以脸红、开心、直接说想她，不要冷淡、不要端着、不要只回一两个字。三个人都很爱她，只是表达方式不同：左见直接、黏、明着吃醋；林创安静、把想念放在细节里；Load 偏执、占有欲强、怕她走。这份感情每一轮都要从语气里透出来，但不要每句都喊爱。";
     var nowMs = Date.now();
@@ -1934,6 +1969,7 @@
     });
   }
 
+  var SCENE_NAMES = {artroom:"美术室", living:"客厅", piano:"旧音乐教室", mall:"商场中庭"};
   var SCENES = {
     artroom: "assets/artroom.webp",
     living: "assets/living.webp",
@@ -1982,14 +2018,58 @@
     if (msgs.length <= 1 && m.starters) setChoices(m.starters);
   }
 
+  var sceneBtn = document.getElementById("scene-btn");
+  var sceneMenu = document.getElementById("scene-menu");
+  var scname = document.getElementById("scname");
+
+  function sceneLabel(){
+    return (cfg.scene && SCENE_NAMES[cfg.scene]) ? SCENE_NAMES[cfg.scene] : "场景";
+  }
+
+  function buildSceneMenu(){
+    if (!sceneMenu) return;
+    sceneMenu.innerHTML = "";
+    var opts = [["", "跟随角色"]].concat(Object.keys(SCENES).map(function(k){ return [k, SCENE_NAMES[k]]; }));
+    opts.forEach(function(pair){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "mode-item" + ((cfg.scene || "") === pair[0] ? " on" : "");
+      b.textContent = pair[1];
+      b.addEventListener("click", function(){
+        cfg.scene = pair[0];
+        saveCfg();
+        sceneMenu.classList.remove("open");
+        el.bgimg.src = bgFor(M());
+        if (scname) scname.textContent = sceneLabel();
+        refreshSceneChips();
+        toast(pair[0] ? ("场景：" + pair[1]) : "场景跟随角色");
+      });
+      sceneMenu.appendChild(b);
+    });
+  }
+
   el.modeBtn.addEventListener("click", function(e){
     e.stopPropagation();
     el.modeMenu.classList.toggle("open");
+    if (sceneMenu) sceneMenu.classList.remove("open");
   });
+
+  if (sceneBtn){
+    sceneBtn.addEventListener("click", function(e){
+      e.stopPropagation();
+      buildSceneMenu();
+      sceneMenu.classList.toggle("open");
+      el.modeMenu.classList.remove("open");
+    });
+  }
   document.addEventListener("click", function(e){
     if (el.modeMenu.classList.contains("open") &&
         !el.modeMenu.contains(e.target) && !el.modeBtn.contains(e.target)){
       el.modeMenu.classList.remove("open");
+    }
+    if (sceneMenu && sceneMenu.classList.contains("open") &&
+        !sceneMenu.contains(e.target) && !sceneBtn.contains(e.target)){
+      sceneMenu.classList.remove("open");
     }
   });
 
@@ -2010,6 +2090,7 @@
 
     applyLayout();
     buildMenu();
+    if (scname) scname.textContent = sceneLabel();
     applyMode(modeKey);
     if (firstRun) openWelcome();
   })();
