@@ -270,6 +270,9 @@
   .gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
     background:radial-gradient(90% 70% at 50% 20%, #16203a 0%, #0a0c12 70%);padding:24px}
   .gate-card{width:min(380px,92vw);text-align:center}
+  .w-err{display:none;color:#ff6b6b;font-size:12.5px;line-height:1.5;margin-top:7px}
+  .w-err.show{display:block}
+  .gate-credit{font-size:11.5px;color:#7e8aa3;letter-spacing:.04em;margin:2px 0 8px}
   .gate-kicker{font-size:11px;letter-spacing:.28em;color:#6f7f9e;margin-bottom:10px}
   .gate-card h3{margin:0 0 8px;font-size:22px;font-weight:600;letter-spacing:.04em}
   .gate-card p{margin:0 0 20px;font-size:13px;color:#8b97b0;line-height:1.7}
@@ -294,6 +297,7 @@
 <div class="gate" id="gate">
   <div class="gate-card">
     <div class="gate-kicker">空盒子聊天模拟器</div>
+    <div class="gate-credit">抖音作者：BinBIn制作</div>
     <h3>输入访问密码</h3>
     <p>这个页面是私人的，需要密码才能进。</p>
     <input id="gate-input" type="password" placeholder="访问密码" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -420,6 +424,7 @@
     <div class="field">
       <label>API Key</label>
       <input id="w-key" type="password" placeholder="sk-..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="w-err" id="w-err"></div>
     </div>
 
     <div class="actions">
@@ -1516,9 +1521,23 @@
     el.settings.classList.add("open");
   }
 
+  document.getElementById("w-key").addEventListener("input", function(){
+    var werr = document.getElementById("w-err");
+    if (werr) werr.classList.remove("show");
+  });
+
   document.getElementById("w-start").addEventListener("click", function(){
     var k = document.getElementById("w-key").value.trim();
-    if (!k && !(proxy && proxy.hasKey)){ toast("还差一个 key"); return; }
+    var werr = document.getElementById("w-err");
+    if (!k && !(proxy && proxy.hasKey)){
+      if (werr){
+        werr.textContent = "没有 key 进不去。请先去 DeepSeek 官方（platform.deepseek.com）买一个 API Key，填进来才能开始。";
+        werr.classList.add("show");
+      }
+      document.getElementById("w-key").focus();
+      return;
+    }
+    if (werr) werr.classList.remove("show");
     cfg.key = k;
     cfg.baseUrl = document.getElementById("w-base").value.trim();
     cfg.model = document.getElementById("w-model").value.trim() || "deepseek-flash";
