@@ -302,6 +302,34 @@
   </div>
 </div>
 
+<script>
+(function(){
+  var ACCESS_PASSWORD = "maiainbin";   // ← 改访问密码就改这一行
+  var gate = document.getElementById("gate");
+  if (!gate) return;
+  var passed = false;
+  try { passed = localStorage.getItem("lc_h5_gate_v1") === ACCESS_PASSWORD; } catch(e){}
+  if (passed){ gate.remove(); return; }
+  var input = document.getElementById("gate-input");
+  var err = document.getElementById("gate-err");
+  var btn = document.getElementById("gate-btn");
+  function submit(){
+    var v = input.value.trim();
+    if (v === ACCESS_PASSWORD){
+      try { localStorage.setItem("lc_h5_gate_v1", ACCESS_PASSWORD); } catch(e){}
+      gate.remove();
+    } else {
+      err.textContent = "密码不对，再试一次";
+      input.select();
+    }
+  }
+  btn.addEventListener("click", submit);
+  input.addEventListener("keydown", function(e){ if (e.key === "Enter") submit(); });
+  setTimeout(function(){ input.focus(); }, 150);
+})();
+</script>
+
+
 <div class="bg"><img id="bgimg" src="assets/artroom.webp" alt=""></div>
 <div class="veil"></div>
 
@@ -505,30 +533,6 @@
 <div class="toast" id="toast"></div>
 
 <script>
-(function(){
-  var ACCESS_PASSWORD = "maiainbin";   // ← 改访问密码就改这一行
-  var gate = document.getElementById("gate");
-  if (!gate) return;
-  var passed = false;
-  try { passed = localStorage.getItem("lc_h5_gate_v1") === ACCESS_PASSWORD; } catch(e){}
-  if (passed){ gate.remove(); return; }
-  var input = document.getElementById("gate-input");
-  var err = document.getElementById("gate-err");
-  var btn = document.getElementById("gate-btn");
-  function submit(){
-    var v = input.value.trim();
-    if (v === ACCESS_PASSWORD){
-      try { localStorage.setItem("lc_h5_gate_v1", ACCESS_PASSWORD); } catch(e){}
-      gate.remove();
-    } else {
-      err.textContent = "密码不对，再试一次";
-      input.select();
-    }
-  }
-  btn.addEventListener("click", submit);
-  input.addEventListener("keydown", function(e){ if (e.key === "Enter") submit(); });
-  setTimeout(function(){ input.focus(); }, 150);
-})();
 
 (function(){
   function updateOrientation(){
