@@ -946,12 +946,20 @@
   function sayFlash(target, ch, mood, ms){
     if (!target) return;
     var saySrc = spriteFor(ch, mood, true);
-    if (!saySrc) return;
-    setSprite(target, saySrc);
-    if (target._sayT) clearTimeout(target._sayT);
-    target._sayT = setTimeout(function(){
-      setSprite(target, spriteFor(ch, moodByChar[ch] || mood));
-    }, ms || 900);
+    var normSrc = spriteFor(ch, mood);
+    if (!saySrc || saySrc === normSrc) return;
+    var pre = new Image();
+    pre.onload = function(){
+      target.setAttribute("data-src", saySrc);
+      target.style.opacity = "1";
+      target.src = saySrc;
+      if (target._sayT) clearTimeout(target._sayT);
+      target._sayT = setTimeout(function(){
+        setSprite(target, spriteFor(ch, moodByChar[ch] || mood));
+      }, ms || 900);
+    };
+    pre.onerror = function(){};   // 没有张嘴图就保持闭嘴，不闪
+    pre.src = saySrc;
   }
 
   function playSingle(lines, mood, choices){
